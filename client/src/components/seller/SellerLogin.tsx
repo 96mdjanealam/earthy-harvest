@@ -7,17 +7,23 @@ import { useAppContext } from "@/context/AppContext";
 import { api, getErrorMessage } from "@/lib/api";
 
 export default function SellerLogin() {
-  const { setIsSeller } = useAppContext();
+  const { user, setUser, setIsSeller, setCartItems } = useAppContext();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (user) {
+      toast.error("Please log out of your customer account before signing in as seller");
+      return;
+    }
     try {
       setSubmitting(true);
       const { data } = await api.post("/api/seller/login", { email, password });
       if (data.success) {
+        setUser(null);
+        setCartItems({});
         setIsSeller(true);
         toast.success("Logged in as seller");
       } else {

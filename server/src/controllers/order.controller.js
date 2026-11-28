@@ -64,7 +64,7 @@ export const placeOrderStripe = async (req, res) => {
   const session = await stripeInstance.checkout.sessions.create({
     line_items,
     mode: "payment",
-    success_url: `${origin}/loader?next=my-orders`,
+    success_url: `${origin}/loader?next=my-orders&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/cart`,
     metadata: {
       orderId: order._id.toString(),
@@ -73,6 +73,34 @@ export const placeOrderStripe = async (req, res) => {
   });
 
   res.json({ success: true, url: session.url });
+};
+
+// POST /api/order/verify-stripe
+export const verifyStripePayment = async (req, res) => {
+  const { sessionId } = req.body;
+  if (!sessionId || typeof sessionId !== "string") {
+    throw new AppError("Missing Stripe sessionId", 400);
+  }
+
+  const stripeInstance = getStripeClient();
+  const session = await stripeInstance.checkout.sessions.retrieve(sessionId);
+
+  if (session.metadata?.userId !== req.userId) {
+    throw new AppError("Not Authorized", 403);
+  }
+
+  if (session.payment_status !== "paid") {
+    return res.json({ success: false, message: "Payment not completed" });
+  }
+
+  if (session.metadata?.orderId) {
+    await Promise.all([
+      Order.findByIdAndUpdate(session.metadata.orderId, { isPaid: true }),
+      User.findByIdAndUpdate(req.userId, { cartItems: {} }),
+    ]);
+  }
+
+  return res.json({ success: true, message: "Payment verified" });
 };
 
 // POST /stripe

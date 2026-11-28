@@ -17,6 +17,7 @@ interface AppContextValue {
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
   isSeller: boolean;
   setIsSeller: React.Dispatch<React.SetStateAction<boolean>>;
+  isAuthLoading: boolean;
   showUserLogin: boolean;
   setShowUserLogin: React.Dispatch<React.SetStateAction<boolean>>;
   products: Product[];
@@ -28,6 +29,8 @@ interface AppContextValue {
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
   fetchUser: () => Promise<void>;
   fetchSeller: () => Promise<void>;
+  logoutUser: () => Promise<boolean>;
+  logoutSeller: () => Promise<boolean>;
   fetchProducts: () => Promise<void>;
   syncCartWithDB: (newCartItems: Record<string, number>) => Promise<void>;
   addToCart: (itemId: string) => void;
@@ -43,6 +46,7 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isSeller, setIsSeller] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [showUserLogin, setShowUserLogin] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
@@ -71,6 +75,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       setUser(null);
       setCartItems({});
+    }
+  }, []);
+
+  const logoutUser = useCallback(async () => {
+    try {
+      const { data } = await api.post("/api/user/logout");
+      if (data.success) {
+        setUser(null);
+        setCartItems({});
+        setSearchQuery("");
+        setShowUserLogin(false);
+        toast.success(data.message || "Logged out");
+        return true;
+      }
+      toast.error(data.message || "Failed to log out");
+      return false;
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to log out"));
+      return false;
+    }
+  }, []);
+
+  const logoutSeller = useCallback(async () => {
+    try {
+      const { data } = await api.post("/api/seller/logout");
+      if (data.success) {
+        setIsSeller(false);
+        toast.success(data.message || "Logged out");
+        return true;
+      }
+      toast.error(data.message || "Failed to log out");
+      return false;
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to log out"));
+      return false;
     }
   }, []);
 
@@ -107,6 +146,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (itemId: string) => {
+      if (isSeller) {
+        toast.error("Please log out of the Seller Portal to shop as a customer");
+        return;
+      }
       if (!user) {
         toast.error("Please sign in to add items to your cart");
         setShowUserLogin(true);
@@ -118,7 +161,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toast.success("Added to cart");
       void syncCartWithDB(cartData);
     },
-    [user, cartItems, syncCartWithDB]
+    [isSeller, user, cartItems, syncCartWithDB]
   );
 
   const updateCartItem = useCallback(
@@ -181,9 +224,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [cartItems, products]);
 
   useEffect(() => {
-    void fetchUser();
-    void fetchSeller();
+    let active = true;
+    const initAuth = async () => {
+      await Promise.allSettled([fetchUser(), fetchSeller()]);
+      if (active) {
+        setIsAuthLoading(false);
+      }
+    };
+    void initAuth();
     void fetchProducts();
+    return () => {
+      active = false;
+    };
   }, [fetchUser, fetchSeller, fetchProducts]);
 
   return (
@@ -193,6 +245,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUser,
         isSeller,
         setIsSeller,
+        isAuthLoading,
         showUserLogin,
         setShowUserLogin,
         products,
@@ -204,6 +257,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSearchQuery,
         fetchUser,
         fetchSeller,
+        logoutUser,
+        logoutSeller,
         fetchProducts,
         syncCartWithDB,
         addToCart,

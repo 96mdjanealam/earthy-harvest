@@ -7,6 +7,7 @@ export const getCookieOptions = (includeMaxAge = true) => {
     httpOnly: true,
     secure: env.isProd,
     sameSite: env.isProd ? "none" : "strict",
+    path: "/",
   };
   if (includeMaxAge) {
     options.maxAge = SEVEN_DAYS_MS;
@@ -20,4 +21,12 @@ export const setAuthCookie = (res, name, token) => {
 
 export const clearAuthCookie = (res, name) => {
   res.clearCookie(name, getCookieOptions(false));
+};
+
+export const setNoStoreHeaders = (res) => {
+  res.set({
+    "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    Pragma: "no-cache",
+    Expires: "0",
+  });
 };

@@ -36,6 +36,7 @@ export default function CartPage() {
     deleteFromCart,
     addToCart,
     user,
+    isSeller,
     setShowUserLogin,
   } = useAppContext();
 
@@ -75,10 +76,17 @@ export default function CartPage() {
 
     if (user) {
       void fetchAddresses();
+    } else {
+      setAddresses([]);
+      setSelectedAddress(null);
     }
   }, [user]);
 
   const placeOrder = async () => {
+    if (isSeller) {
+      toast.error("Please log out of the Seller Portal to place a customer order");
+      return;
+    }
     if (!user) {
       setShowUserLogin(true);
       return;

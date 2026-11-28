@@ -1,8 +1,13 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useAppContext } from "@/context/AppContext";
 import { FOOTER_LINKS } from "@/lib/constants";
 
 export default function Footer() {
+  const { user } = useAppContext();
+
   return (
     <footer className="mt-24 border-t border-gray-200 bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -33,16 +38,18 @@ export default function Footer() {
                   {section.title}
                 </h3>
                 <ul className="mt-3 space-y-2 text-sm text-gray-500">
-                  {section.links.map((link) => (
-                    <li key={link.text}>
-                      <Link
-                        href={link.href}
-                        className="transition hover:text-primary"
-                      >
-                        {link.text}
-                      </Link>
-                    </li>
-                  ))}
+                  {section.links
+                    .filter((link) => !(user && link.href === "/seller"))
+                    .map((link) => (
+                      <li key={link.text}>
+                        <Link
+                          href={link.href}
+                          className="transition hover:text-primary"
+                        >
+                          {link.text}
+                        </Link>
+                      </li>
+                    ))}
                 </ul>
               </div>
             ))}

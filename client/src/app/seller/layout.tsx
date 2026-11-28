@@ -10,10 +10,8 @@ import {
   LogOut,
   PlusCircle,
 } from "lucide-react";
-import toast from "react-hot-toast";
 import SellerLogin from "@/components/seller/SellerLogin";
 import { useAppContext } from "@/context/AppContext";
-import { api, getErrorMessage } from "@/lib/api";
 
 const SIDEBAR_LINKS = [
   { name: "Add Product", href: "/seller", icon: PlusCircle },
@@ -26,26 +24,60 @@ export default function SellerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isSeller, setIsSeller } = useAppContext();
+  const { user, isSeller, isAuthLoading, logoutUser, logoutSeller } =
+    useAppContext();
   const pathname = usePathname();
   const router = useRouter();
+
+  if (isAuthLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface text-sm text-gray-500">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (user && !isSeller) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface px-4">
+        <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-lg">
+          <h1 className="text-xl font-bold text-gray-900">
+            Customer Session Active
+          </h1>
+          <p className="mt-2 text-sm text-gray-600">
+            You are currently signed in as{" "}
+            <span className="font-semibold text-gray-900">{user.email}</span>.
+            Please log out of your customer account before accessing the Seller
+            Portal.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/"
+              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+            >
+              Back to Store
+            </Link>
+            <button
+              type="button"
+              onClick={() => void logoutUser()}
+              className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 cursor-pointer"
+            >
+              Logout Customer
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isSeller) {
     return <SellerLogin />;
   }
 
   const handleLogout = async () => {
-    try {
-      const { data } = await api.get("/api/seller/logout");
-      if (data.success) {
-        setIsSeller(false);
-        toast.success(data.message);
-        router.push("/");
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+    const ok = await logoutSeller();
+    if (ok) {
+      router.push("/");
     }
   };
 

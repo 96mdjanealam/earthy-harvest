@@ -61,7 +61,6 @@ export const FOOTER_LINKS = [
   {
     title: "Customer Care",
     links: [
-      { text: "Delivery Information", href: "/products" },
       { text: "Shopping Cart", href: "/cart" },
       { text: "Add Address", href: "/add-address" },
       { text: "Track your Order", href: "/my-orders" },

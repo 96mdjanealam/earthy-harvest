@@ -15,7 +15,7 @@ import type { Order, PaginationMeta } from "@/types";
 const PAGE_LIMIT = 5;
 
 export default function MyOrdersPage() {
-  const { currency, user } = useAppContext();
+  const { currency, user, isAuthLoading, setShowUserLogin } = useAppContext();
   const [orders, setOrders] = useState<Order[]>([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -46,12 +46,17 @@ export default function MyOrdersPage() {
       }
     };
 
+    if (isAuthLoading) {
+      return;
+    }
+
     if (user) {
       void fetchOrders();
     } else {
+      setOrders([]);
       setLoading(false);
     }
-  }, [user, page]);
+  }, [user, isAuthLoading, page]);
 
   return (
     <StorefrontShell>
@@ -71,6 +76,20 @@ export default function MyOrdersPage() {
                 className="h-44 animate-pulse rounded-2xl border border-gray-200 bg-gray-100"
               />
             ))}
+          </div>
+        ) : !user ? (
+          <div className="mt-12 flex flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 py-16 text-center">
+            <PackageCheck className="h-12 w-12 text-gray-300" />
+            <p className="mt-3 text-base font-semibold text-gray-800">
+              Sign in to view your orders
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowUserLogin(true)}
+              className="mt-5 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            >
+              Sign In
+            </button>
           </div>
         ) : orders.length === 0 ? (
           <div className="mt-12 flex flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 py-16 text-center">

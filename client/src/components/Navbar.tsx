@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAppContext } from "@/context/AppContext";
-import { api, getErrorMessage } from "@/lib/api";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -26,12 +25,13 @@ export default function Navbar() {
 
   const {
     user,
-    setUser,
+    isSeller,
     setShowUserLogin,
     searchQuery,
     setSearchQuery,
     getCartCount,
-    setCartItems,
+    logoutUser,
+    logoutSeller,
   } = useAppContext();
 
   const handleSearchChange = (value: string) => {
@@ -42,20 +42,19 @@ export default function Navbar() {
   };
 
   const handleLogout = async () => {
-    try {
-      const { data } = await api.get("/api/user/logout");
-      if (data.success) {
-        setUser(null);
-        setCartItems({});
-        setProfileOpen(false);
-        setMobileOpen(false);
-        toast.success(data.message);
-        router.push("/");
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+    const ok = await logoutUser();
+    if (ok) {
+      setProfileOpen(false);
+      setMobileOpen(false);
+      router.push("/");
+    }
+  };
+
+  const handleSellerLogout = async () => {
+    const ok = await logoutSeller();
+    if (ok) {
+      setMobileOpen(false);
+      router.push("/");
     }
   };
 
@@ -102,13 +101,15 @@ export default function Navbar() {
           >
             All Products
           </Link>
-          <Link
-            href="/seller"
-            className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 transition hover:border-primary/40 hover:text-primary"
-          >
-            <Store className="h-3.5 w-3.5" />
-            Seller Portal
-          </Link>
+          {!user && (
+            <Link
+              href="/seller"
+              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-gray-600 transition hover:border-primary/40 hover:text-primary"
+            >
+              <Store className="h-3.5 w-3.5" />
+              Seller Portal
+            </Link>
+          )}
         </nav>
 
         {/* Search + Actions */}
@@ -142,7 +143,16 @@ export default function Navbar() {
 
           {/* User Auth */}
           <div className="hidden sm:block">
-            {!user ? (
+            {isSeller ? (
+              <button
+                type="button"
+                onClick={handleSellerLogout}
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Seller Logout
+              </button>
+            ) : !user ? (
               <button
                 type="button"
                 onClick={() => setShowUserLogin(true)}
@@ -242,16 +252,27 @@ export default function Navbar() {
                 My Orders
               </Link>
             )}
-            <Link
-              href="/seller"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 hover:bg-gray-100"
-            >
-              Seller Portal
-            </Link>
+            {!user && (
+              <Link
+                href="/seller"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2.5 hover:bg-gray-100"
+              >
+                Seller Portal
+              </Link>
+            )}
           </div>
           <div className="mt-3 border-t border-gray-100 pt-3">
-            {!user ? (
+            {isSeller ? (
+              <button
+                type="button"
+                onClick={handleSellerLogout}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-2.5 text-sm font-medium text-red-600 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                Seller Logout
+              </button>
+            ) : !user ? (
               <button
                 type="button"
                 onClick={() => {

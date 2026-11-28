@@ -3,7 +3,11 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { env } from "../config/env.js";
 import { AppError } from "../middlewares/error.middleware.js";
-import { clearAuthCookie, setAuthCookie } from "../utils/cookie.js";
+import {
+  clearAuthCookie,
+  setAuthCookie,
+  setNoStoreHeaders,
+} from "../utils/cookie.js";
 
 // POST /api/user/register
 export const register = async (req, res) => {
@@ -31,6 +35,7 @@ export const register = async (req, res) => {
   });
 
   const token = jwt.sign({ id: user._id }, env.jwtSecret, { expiresIn: "7d" });
+  clearAuthCookie(res, "sellerToken");
   setAuthCookie(res, "token", token);
 
   res.status(201).json({
@@ -57,6 +62,7 @@ export const login = async (req, res) => {
   }
 
   const token = jwt.sign({ id: user._id }, env.jwtSecret, { expiresIn: "7d" });
+  clearAuthCookie(res, "sellerToken");
   setAuthCookie(res, "token", token);
 
   res.json({
@@ -67,6 +73,7 @@ export const login = async (req, res) => {
 
 // GET /api/user/is-auth
 export const isAuth = async (req, res) => {
+  setNoStoreHeaders(res);
   const user = await User.findById(req.userId).select("-password");
   if (!user) {
     throw new AppError("User not found", 401);
@@ -74,8 +81,9 @@ export const isAuth = async (req, res) => {
   res.json({ success: true, user });
 };
 
-// GET /api/user/logout
+// POST /api/user/logout (and GET for backwards compatibility)
 export const logout = async (_req, res) => {
+  setNoStoreHeaders(res);
   clearAuthCookie(res, "token");
   res.json({ success: true, message: "Logged Out" });
 };

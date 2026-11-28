@@ -7,7 +7,13 @@ import { useAppContext } from "@/context/AppContext";
 import { api, getErrorMessage } from "@/lib/api";
 
 export default function LoginModal() {
-  const { showUserLogin, setShowUserLogin, fetchUser } = useAppContext();
+  const {
+    showUserLogin,
+    setShowUserLogin,
+    fetchUser,
+    isSeller,
+    setIsSeller,
+  } = useAppContext();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -21,13 +27,18 @@ export default function LoginModal() {
     if (!dialog) return;
 
     if (showUserLogin) {
+      if (isSeller) {
+        toast.error("Please log out of the Seller Portal before signing in as a customer");
+        setShowUserLogin(false);
+        return;
+      }
       if (!dialog.open) {
         dialog.showModal();
       }
     } else if (dialog.open) {
       dialog.close();
     }
-  }, [showUserLogin]);
+  }, [showUserLogin, isSeller, setShowUserLogin]);
 
   // Light-dismiss fallback for browsers without native <dialog closedby="any">
   useEffect(() => {
@@ -64,13 +75,22 @@ export default function LoginModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSeller) {
+      toast.error("Please log out of the Seller Portal before signing in as a customer");
+      setShowUserLogin(false);
+      return;
+    }
     try {
       setSubmitting(true);
       const payload =
         mode === "register" ? { name, email, password } : { email, password };
       const { data } = await api.post(`/api/user/${mode}`, payload);
       if (data.success) {
+        setIsSeller(false);
         await fetchUser();
+        setName("");
+        setEmail("");
+        setPassword("");
         toast.success(mode === "login" ? "Welcome back!" : "Account created!");
         setShowUserLogin(false);
       } else {

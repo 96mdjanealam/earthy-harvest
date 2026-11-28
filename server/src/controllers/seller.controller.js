@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { AppError } from "../middlewares/error.middleware.js";
-import { clearAuthCookie, setAuthCookie } from "../utils/cookie.js";
+import {
+  clearAuthCookie,
+  setAuthCookie,
+  setNoStoreHeaders,
+} from "../utils/cookie.js";
 
 // POST /api/seller/login
 export const sellerLogin = async (req, res) => {
@@ -16,6 +20,7 @@ export const sellerLogin = async (req, res) => {
   }
 
   const token = jwt.sign({ email }, env.jwtSecret, { expiresIn: "7d" });
+  clearAuthCookie(res, "token");
   setAuthCookie(res, "sellerToken", token);
 
   res.json({ success: true, message: "Logged In" });
@@ -23,11 +28,13 @@ export const sellerLogin = async (req, res) => {
 
 // GET /api/seller/is-auth
 export const isSellerAuth = async (_req, res) => {
+  setNoStoreHeaders(res);
   res.json({ success: true });
 };
 
-// GET /api/seller/logout
+// POST /api/seller/logout (and GET for backwards compatibility)
 export const sellerLogout = async (_req, res) => {
+  setNoStoreHeaders(res);
   clearAuthCookie(res, "sellerToken");
   res.json({ success: true, message: "Logged Out" });
 };
